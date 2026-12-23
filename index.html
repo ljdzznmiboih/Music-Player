@@ -1,0 +1,513 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#000000" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent" />
+  <title>Glass Player</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="icon" type="image/png" sizes="192x192" href="./icon-192.png" />
+  <link rel="apple-touch-icon" sizes="180x180" href="./apple-touch-icon.png" />
+  <link rel="stylesheet" href="./styles.css" />
+</head>
+<body class="theme-dark glass-on" data-palette="obsidian">
+  <!-- Ambient background glow -->
+  <div class="ambient-bg" aria-hidden="true">
+    <div class="orb orb-1"></div>
+    <div class="orb orb-2"></div>
+    <div class="orb orb-3"></div>
+  </div>
+
+  <!-- Hidden file inputs -->
+  <input id="fileInput" type="file" accept="audio/*,.mp3,.m4a,.wav,.flac,.ogg" multiple hidden />
+  <input id="restoreFileInput" type="file" accept="application/json,.json" hidden />
+
+  <div class="app-shell">
+    <!-- Top Header: 3-Bar Menu (TOP LEFT) | Title | Search (TOP RIGHT) -->
+    <header class="top-bar">
+      <button id="btnMenuTop" class="glass-circle" title="Menu (Profile & Settings)" aria-label="Open menu">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round"><line x1="4" y1="7" x2="20" y2="7"/><line x1="4" y1="12" x2="20" y2="12"/><line x1="4" y1="17" x2="20" y2="17"/></svg>
+      </button>
+
+      <div class="brand-center">
+        <img src="./icon-192.png" alt="Glass Player" class="brand-icon" />
+        <h1 id="pageTitle">Library</h1>
+      </div>
+
+      <button id="btnSearchTop" class="glass-circle" title="Search" aria-label="Search">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
+      </button>
+    </header>
+
+    <!-- Collapsible Floating Glass Search Bar -->
+    <div id="searchBarWrap" class="search-overlay hidden">
+      <div class="search-wrap glass-capsule">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="11" cy="11" r="7.5"/><line x1="20.5" y1="20.5" x2="16.5" y2="16.5"/></svg>
+        <input id="searchInput" type="search" placeholder="Search songs, artists, albums..." autocomplete="off" />
+        <button id="btnClearSearch" class="icon-plain sm" aria-label="Close search">✕</button>
+      </div>
+    </div>
+
+    <!-- Main Views -->
+    <main class="main-content">
+      <!-- LIBRARY VIEW -->
+      <section id="viewLibrary" class="view active">
+        <div class="toolbar-row">
+          <div class="filter-row">
+            <button class="filter-pill active" data-filter="all">All <span id="countAll">0</span></button>
+            <button class="filter-pill" data-filter="favorites">Favorites <span id="countFav">0</span></button>
+            <button class="filter-pill" data-filter="recent">Recent</button>
+          </div>
+          <button id="btnImportTop" class="glass-capsule-btn" title="Import MP3s">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+            <span>Import</span>
+          </button>
+        </div>
+
+        <div id="trackList" class="track-list"></div>
+
+        <div id="emptyLibrary" class="empty-state glass-card">
+          <img src="./icon-192.png" alt="" class="empty-app-icon" />
+          <h2>No offline songs yet</h2>
+          <p>Tap <strong>Import MP3 Files</strong> to add music from your phone. Everything is stored locally on your device for offline playback.</p>
+          <button id="btnImportEmpty" class="accent-btn">Import MP3 Files</button>
+        </div>
+      </section>
+
+      <!-- PLAYLISTS VIEW -->
+      <section id="viewPlaylists" class="view">
+        <div class="section-head">
+          <span class="muted">Your collections</span>
+          <button id="btnNewPlaylist" class="glass-capsule-btn">+ New Playlist</button>
+        </div>
+        <div id="playlistDetailHeader" class="playlist-detail-header hidden">
+          <button id="btnBackPlaylists" class="glass-capsule-btn">← All Playlists</button>
+          <div class="pl-detail-meta">
+            <h2 id="plDetailName">Playlist</h2>
+            <span id="plDetailCount" class="muted">0 tracks</span>
+          </div>
+          <button id="btnPlayPlaylist" class="accent-btn small-btn">Play All</button>
+        </div>
+        <div id="playlistGrid" class="playlist-grid"></div>
+        <div id="playlistTracks" class="track-list hidden"></div>
+      </section>
+
+      <!-- PROFILE VIEW -->
+      <section id="viewProfile" class="view">
+        <div class="glass-card profile-hero">
+          <div id="profileAvatar" class="profile-avatar">GP</div>
+          <div class="profile-meta">
+            <h2 id="profileDisplayName">Local Listener</h2>
+            <p id="profileEmail" class="muted small">Offline profile • Not connected to Google</p>
+          </div>
+          <button id="btnEditProfileName" class="glass-circle sm" title="Edit name" aria-label="Edit name">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M12 20h9"/><path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4L16.5 3.5z"/></svg>
+          </button>
+        </div>
+
+        <div class="stats-row">
+          <div class="glass-card stat-pill">
+            <strong id="statTracks">0</strong>
+            <span class="muted small">Tracks</span>
+          </div>
+          <div class="glass-card stat-pill">
+            <strong id="statPlaylists">0</strong>
+            <span class="muted small">Playlists</span>
+          </div>
+          <div class="glass-card stat-pill">
+            <strong id="statFavorites">0</strong>
+            <span class="muted small">Favorites</span>
+          </div>
+        </div>
+
+        <!-- Google Account & Backup Card (Profile) — ONLY Export, Restore, Backup -->
+        <div class="glass-card settings-card" data-sync-card="profile">
+          <div class="card-kicker">ACCOUNT &amp; BACKUP</div>
+          <h3>Google Account</h3>
+          <p class="muted small google-status-text">Not connected yet. Connect to enable Drive backup.</p>
+          <div class="btn-row">
+            <button class="accent-btn small-btn js-google-connect">Connect Google Account</button>
+            <button class="glass-capsule-btn js-google-disconnect hidden">Disconnect</button>
+          </div>
+          <details class="oauth-details">
+            <summary class="muted small">Configure Google OAuth Client ID (optional)</summary>
+            <div class="oauth-input-row">
+              <input type="text" class="glass-field js-client-id" placeholder="xxxxx.apps.googleusercontent.com" />
+              <button class="glass-capsule-btn js-save-client-id">Save</button>
+            </div>
+          </details>
+
+          <div class="divider"></div>
+          <h3>Data Backup &amp; Restore</h3>
+          <p class="muted small js-last-backup">Backs up playlists, favorites, history, profile &amp; theme settings.</p>
+          <div class="btn-row">
+            <button class="glass-capsule-btn js-export-backup">Export</button>
+            <button class="glass-capsule-btn js-import-backup">Restore</button>
+            <button class="glass-capsule-btn js-drive-backup">Backup</button>
+          </div>
+        </div>
+      </section>
+
+      <!-- SETTINGS VIEW -->
+      <section id="viewSettings" class="view">
+        <div class="glass-card settings-card">
+          <div class="setting-row">
+            <div>
+              <h3>Liquid Glass Mode</h3>
+              <p class="muted small">Specular rims, frosted depth &amp; refraction</p>
+            </div>
+            <label class="ios-switch" aria-label="Toggle Liquid Glass Mode">
+              <input type="checkbox" id="toggleGlass" checked />
+              <span class="ios-slider"></span>
+            </label>
+          </div>
+        </div>
+
+        <div class="glass-card settings-card">
+          <h3>Appearance</h3>
+          <div class="segmented" id="themeModeGroup">
+            <button data-mode="system">System</button>
+            <button data-mode="light">Light</button>
+            <button data-mode="dark" class="active">Dark</button>
+          </div>
+        </div>
+
+        <div class="glass-card settings-card">
+          <h3>Color Theme</h3>
+          <p class="muted small">Changes background depth &amp; ambient glass tint</p>
+          <div class="palette-grid" id="paletteGrid"></div>
+        </div>
+
+        <div class="glass-card settings-card">
+          <div class="setting-row">
+            <div>
+              <h3>Accent Color</h3>
+              <p class="muted small">Highlights controls, sliders &amp; active tracks</p>
+            </div>
+            <label class="color-picker-wrap" title="Pick custom accent color">
+              <input type="color" id="customAccentInput" value="#d9c6a3" />
+              <span class="muted small">Custom</span>
+            </label>
+          </div>
+          <div class="swatch-row" id="accentSwatches"></div>
+        </div>
+
+        <!-- Google Account & Backup Card (Settings) — ONLY Export, Restore, Backup -->
+        <div class="glass-card settings-card" data-sync-card="settings">
+          <div class="card-kicker">ACCOUNT &amp; BACKUP</div>
+          <h3>Google Account</h3>
+          <p class="muted small google-status-text">Not connected yet. Connect to enable Drive backup.</p>
+          <div class="btn-row">
+            <button class="accent-btn small-btn js-google-connect">Connect Google Account</button>
+            <button class="glass-capsule-btn js-google-disconnect hidden">Disconnect</button>
+          </div>
+          <details class="oauth-details">
+            <summary class="muted small">Configure Google OAuth Client ID (optional)</summary>
+            <div class="oauth-input-row">
+              <input type="text" class="glass-field js-client-id" placeholder="xxxxx.apps.googleusercontent.com" />
+              <button class="glass-capsule-btn js-save-client-id">Save</button>
+            </div>
+          </details>
+
+          <div class="divider"></div>
+          <h3>Data Backup &amp; Restore</h3>
+          <p class="muted small js-last-backup">Backs up playlists, favorites, history, profile &amp; theme settings.</p>
+          <div class="btn-row">
+            <button class="glass-capsule-btn js-export-backup">Export</button>
+            <button class="glass-capsule-btn js-import-backup">Restore</button>
+            <button class="glass-capsule-btn js-drive-backup">Backup</button>
+          </div>
+        </div>
+
+        <!-- Audio & Playback: Equalizer button + Separate Crossfade card right under it -->
+        <div class="glass-card settings-card">
+          <h3>Audio &amp; Playback</h3>
+          <button id="btnOpenEqSettings" class="glass-capsule-btn full-btn">Audio &amp; Equalizer</button>
+
+          <div class="setting-col spaced">
+            <div class="slider-label">
+              <span><strong>Crossfade</strong></span>
+              <span id="settingsCrossfadeVal" class="muted small">Off</span>
+            </div>
+            <input id="settingsCrossfadeSlider" type="range" min="0" max="12" step="1" value="0" aria-label="Crossfade seconds" />
+          </div>
+
+          <div class="setting-row spaced">
+            <div>
+              <h4>Offline Library Storage</h4>
+              <p id="storageSummary" class="muted small">0 tracks saved locally</p>
+            </div>
+            <button id="btnImportSettings" class="glass-capsule-btn">Import</button>
+          </div>
+        </div>
+
+        <div class="glass-card settings-card">
+          <h3>Keyboard Shortcuts</h3>
+          <div class="shortcuts-grid muted small">
+            <span><kbd>Space</kbd> Play / Pause</span>
+            <span><kbd>←</kbd> / <kbd>→</kbd> Prev / Next</span>
+            <span><kbd>Shift</kbd>+<kbd>←</kbd>/<kbd>→</kbd> ±10s</span>
+            <span><kbd>S</kbd> Shuffle</span>
+            <span><kbd>R</kbd> Repeat</span>
+            <span><kbd>F</kbd> Favorite</span>
+            <span><kbd>M</kbd> Mute</span>
+            <span><kbd>/</kbd> Search</span>
+          </div>
+        </div>
+      </section>
+    </main>
+
+    <!-- Floating Mini Player + Liquid Glass Bottom Nav -->
+    <div class="bottom-dock">
+      <div id="miniPlayer" class="mini-player glass-card hidden" role="button" tabindex="0">
+        <div class="mini-art" id="miniArt">♪</div>
+        <div class="mini-info">
+          <div id="miniTitle" class="mini-title">Not playing</div>
+          <div id="miniArtist" class="mini-artist">Import an MP3 to begin</div>
+        </div>
+        <button id="miniPrev" class="icon-plain" aria-label="Previous">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button id="miniPlay" class="glass-circle sm play-mini" aria-label="Play or Pause">
+          <svg id="miniPlayIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button id="miniNext" class="icon-plain" aria-label="Next">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+        <div class="mini-progress-track"><div id="miniProgressFill" class="mini-progress-fill"></div></div>
+      </div>
+
+      <nav class="glass-nav glass-card" aria-label="Main navigation">
+        <button class="nav-item active" data-view="library">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M9 18V5l12-2v13"/><circle cx="6" cy="18" r="3"/><circle cx="18" cy="16" r="3"/></svg>
+          <span>Library</span>
+        </button>
+        <button class="nav-item" data-view="playlists">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          <span>Playlists</span>
+        </button>
+        <button class="nav-item" id="navNowPlayingBtn">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><polygon points="10 8 16 12 10 16 10 8" fill="currentColor"/></svg>
+          <span>Playing</span>
+        </button>
+      </nav>
+    </div>
+  </div>
+
+  <!-- LEFT-SIDE 3-BAR MENU DRAWER (Profile & Settings) -->
+  <div id="menuOverlay" class="drawer-overlay left hidden" aria-hidden="true">
+    <aside class="glass-drawer glass-card" role="menu">
+      <div class="drawer-head">
+        <div class="drawer-brand">
+          <img src="./icon-192.png" alt="Glass Player" class="brand-icon" />
+          <div>
+            <strong>Glass Player</strong>
+            <div class="muted small" id="drawerUserSub">Local Listener</div>
+          </div>
+        </div>
+        <button id="btnCloseMenu" class="glass-circle sm" aria-label="Close menu">✕</button>
+      </div>
+
+      <div class="drawer-divider"></div>
+
+      <button class="drawer-item" data-drawer-view="profile">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20 21v-2a4 4 0 0 0-4-4H8a4 4 0 0 0-4 4v2"/><circle cx="12" cy="7" r="4"/></svg>
+        <span>Profile</span>
+      </button>
+      <button class="drawer-item" data-drawer-view="settings">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="3"/><path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 0 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 0 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 0 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 0 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 0 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33H9a1.65 1.65 0 0 0 1-1.51V3a2 2 0 0 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 0 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82V9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 0 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z"/></svg>
+        <span>Settings</span>
+      </button>
+
+      <div class="drawer-divider"></div>
+
+      <button class="drawer-item" id="drawerImportBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4"/><polyline points="17 8 12 3 7 8"/><line x1="12" y1="3" x2="12" y2="15"/></svg>
+        <span>Import MP3 Files</span>
+      </button>
+      <button class="drawer-item" id="drawerEqBtn">
+        <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+        <span>Equalizer &amp; Speed</span>
+      </button>
+    </aside>
+  </div>
+
+  <!-- NOW PLAYING FULL OVERLAY (Ref 55887.jpg / 14816a30.jpeg) -->
+  <div id="nowPlayingModal" class="modal-overlay hidden" aria-hidden="true">
+    <div id="npBackdropArt" class="np-backdrop-art" aria-hidden="true"></div>
+    <div class="now-playing-panel">
+      <div class="np-top">
+        <button id="npClose" class="glass-circle" aria-label="Close Now Playing">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2"><polyline points="6 9 12 15 18 9"/></svg>
+        </button>
+        <span class="np-label">NOW PLAYING</span>
+        <!-- Top-right 3-dot button triggering floating iOS 26 glass context menu -->
+        <button id="npDotsBtn" class="glass-circle" aria-label="Song options">
+          <svg viewBox="0 0 24 24" fill="currentColor"><circle cx="12" cy="5" r="1.7"/><circle cx="12" cy="12" r="1.7"/><circle cx="12" cy="19" r="1.7"/></svg>
+        </button>
+      </div>
+
+      <!-- Floating Glass Context Menu (from Picture 3 / 55887.jpg) -->
+      <div id="npContextOverlay" class="context-overlay hidden">
+        <div class="context-menu glass-card">
+          <div class="context-quick-row">
+            <button id="ctxFavBtn" class="context-quick-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+              <span id="ctxFavLabel">Favourite</span>
+            </button>
+            <button id="ctxShareBtn" class="context-quick-btn">
+              <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M4 12v8a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2v-8"/><polyline points="16 6 12 2 8 6"/><line x1="12" y1="2" x2="12" y2="15"/></svg>
+              <span>Share</span>
+            </button>
+          </div>
+          <div class="context-divider"></div>
+          <button id="ctxAddPlBtn" class="context-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="15" y2="18"/><line x1="19" y1="15" x2="19" y2="21"/><line x1="16" y1="18" x2="22" y2="18"/></svg>
+            <span>Add to Playlist</span>
+          </button>
+          <button id="ctxEqBtn" class="context-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+            <span>Equalizer &amp; Speed</span>
+          </button>
+          <button id="ctxQueueBtn" class="context-item">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/></svg>
+            <span>View Up Next Queue</span>
+          </button>
+          <div class="context-divider"></div>
+          <button id="ctxDeleteBtn" class="context-item danger">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="9"/><line x1="9" y1="9" x2="15" y2="15"/><line x1="15" y1="9" x2="9" y2="15"/></svg>
+            <span>Delete Song</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Double-framed Liquid Glass Artwork -->
+      <div class="np-art-frame glass-card">
+        <div id="npArt" class="np-art">♪</div>
+      </div>
+
+      <!-- Track Meta + Heart Like Button centered between cover and play/pause -->
+      <div class="np-meta-center">
+        <h2 id="npTitle">No Track</h2>
+        <p id="npArtist" class="muted">—</p>
+        <button id="npFavBtn" class="glass-circle np-heart-btn" aria-label="Like song" title="Like (F)">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M20.84 4.61a5.5 5.5 0 0 0-7.78 0L12 5.67l-1.06-1.06a5.5 5.5 0 0 0-7.78 7.78l1.06 1.06L12 21.23l7.78-7.78 1.06-1.06a5.5 5.5 0 0 0 0-7.78z"/></svg>
+        </button>
+      </div>
+
+      <div class="np-seek-wrap">
+        <input id="npSeek" type="range" min="0" max="1000" value="0" aria-label="Seek position" />
+        <div class="time-row muted small">
+          <span id="npCurrentTime">0:00</span>
+          <span id="npDuration">0:00</span>
+        </div>
+      </div>
+
+      <!-- Circular Glass Transport Controls -->
+      <div class="np-transport">
+        <button id="npShuffle" class="icon-plain" title="Shuffle (S)" aria-label="Shuffle">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="16 3 21 3 21 8"/><line x1="4" y1="20" x2="21" y2="3"/><polyline points="21 16 21 21 16 21"/><line x1="15" y1="15" x2="21" y2="21"/><line x1="4" y1="4" x2="9" y2="9"/></svg>
+        </button>
+        <button id="npPrev" class="glass-circle lg" aria-label="Previous">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 6h2v12H6zm3.5 6l8.5 6V6z"/></svg>
+        </button>
+        <button id="npPlay" class="glass-circle xl play-hero" aria-label="Play or Pause">
+          <svg id="npPlayIcon" viewBox="0 0 24 24" fill="currentColor"><path d="M8 5v14l11-7z"/></svg>
+        </button>
+        <button id="npNext" class="glass-circle lg" aria-label="Next">
+          <svg viewBox="0 0 24 24" fill="currentColor"><path d="M6 18l8.5-6L6 6v12zM16 6v12h2V6h-2z"/></svg>
+        </button>
+        <button id="npRepeat" class="icon-plain" title="Repeat (R)" aria-label="Repeat">
+          <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><polyline points="17 1 21 5 17 9"/><path d="M3 11V9a4 4 0 0 1 4-4h14"/><polyline points="7 23 3 19 7 15"/><path d="M21 13v2a4 4 0 0 1-4 4H3"/></svg>
+        </button>
+      </div>
+
+      <!-- Horizontal Volume Slider (from Picture 3 / 55887.jpg) -->
+      <div class="np-volume-row">
+        <svg viewBox="0 0 24 24" fill="currentColor" class="vol-icon"><path d="M3 9v6h4l5 5V4L7 9H3z"/></svg>
+        <input id="npVolumeSlider" type="range" min="0" max="1" step="0.02" value="1" aria-label="Volume" />
+        <svg viewBox="0 0 24 24" fill="currentColor" class="vol-icon"><path d="M3 9v6h4l5 5V4L7 9H3zm13.5 3A4.5 4.5 0 0 0 14 7.97v8.05c1.48-.73 2.5-2.25 2.5-4.02zM14 3.23v2.06c2.89.86 5 3.54 5 6.71s-2.11 5.85-5 6.71v2.06c4.01-.91 7-4.49 7-8.77s-2.99-7.86-7-8.77z"/></svg>
+      </div>
+
+      <!-- Collapsible Audio Output Drawer (Expands UPWARD) + Action Icons (Ref 55887.jpg) -->
+      <div class="np-output-area">
+        <div id="outputDrawer" class="output-drawer glass-card hidden">
+          <div class="output-head">
+            <span>Audio Output &amp; Volume</span>
+            <button id="btnRefreshDevices" class="icon-plain sm" title="Refresh audio devices">↻</button>
+          </div>
+          <div class="output-vol-row">
+            <span class="muted small">Vol</span>
+            <input id="drawerVolumeSlider" type="range" min="0" max="1" step="0.02" value="1" aria-label="Output volume" />
+            <span id="drawerVolumeVal" class="muted small">100%</span>
+          </div>
+          <div id="outputDeviceList" class="output-device-list"></div>
+          <p id="outputHint" class="muted small output-hint"></p>
+        </div>
+
+        <div class="np-bottom-icons">
+          <button id="npEqBtn" class="icon-plain" title="Equalizer">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="4" y1="21" x2="4" y2="14"/><line x1="4" y1="10" x2="4" y2="3"/><line x1="12" y1="21" x2="12" y2="12"/><line x1="12" y1="8" x2="12" y2="3"/><line x1="20" y1="21" x2="20" y2="16"/><line x1="20" y1="12" x2="20" y2="3"/></svg>
+          </button>
+
+          <button id="btnToggleOutput" class="output-trigger-btn" title="Switch audio output">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><path d="M3 18v-6a9 9 0 0 1 18 0v6"/><path d="M21 19a2 2 0 0 1-2 2h-1a2 2 0 0 1-2-2v-3a2 2 0 0 1 2-2h3zM3 19a2 2 0 0 0 2 2h1a2 2 0 0 0 2-2v-3a2 2 0 0 0-2-2H3z"/></svg>
+            <span id="activeDeviceLabel">Device Speaker</span>
+          </button>
+
+          <button id="npQueueBtn" class="icon-plain" title="Up Next Queue">
+            <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><line x1="8" y1="6" x2="21" y2="6"/><line x1="8" y1="12" x2="21" y2="12"/><line x1="8" y1="18" x2="21" y2="18"/><line x1="3" y1="6" x2="3.01" y2="6"/><line x1="3" y1="12" x2="3.01" y2="12"/><line x1="3" y1="18" x2="3.01" y2="18"/></svg>
+          </button>
+        </div>
+      </div>
+    </div>
+  </div>
+
+  <!-- EQUALIZER SHEET (Crossfade & Volume removed!) -->
+  <div id="eqModal" class="sheet-overlay hidden" aria-hidden="true">
+    <div class="sheet glass-card">
+      <div class="sheet-head">
+        <h2>Audio &amp; Equalizer</h2>
+        <button id="eqClose" class="glass-circle sm" aria-label="Close">✕</button>
+      </div>
+      <div id="eqPresets" class="chip-wrap"></div>
+      <div class="eq-sliders" id="eqSliders"></div>
+
+      <div class="slider-group">
+        <div class="slider-label"><span>Playback Speed</span><span id="speedVal">1.00×</span></div>
+        <input id="speedSlider" type="range" min="0.5" max="2" step="0.05" value="1" />
+      </div>
+    </div>
+  </div>
+
+  <!-- QUEUE SHEET -->
+  <div id="queueModal" class="sheet-overlay hidden" aria-hidden="true">
+    <div class="sheet glass-card">
+      <div class="sheet-head">
+        <h2>Up Next Queue</h2>
+        <button id="queueClose" class="glass-circle sm" aria-label="Close">✕</button>
+      </div>
+      <div id="queueList" class="track-list compact"></div>
+    </div>
+  </div>
+
+  <!-- ADD TO PLAYLIST SHEET -->
+  <div id="plPickerModal" class="sheet-overlay hidden" aria-hidden="true">
+    <div class="sheet glass-card">
+      <div class="sheet-head">
+        <h2>Add to Playlist</h2>
+        <button id="plPickerClose" class="glass-circle sm" aria-label="Close">✕</button>
+      </div>
+      <div id="plPickerList" class="picker-list"></div>
+      <button id="plPickerCreate" class="accent-btn full-btn">+ Create New Playlist</button>
+    </div>
+  </div>
+
+  <!-- Toast -->
+  <div id="toast" class="toast hidden" role="status"></div>
+
+  <script src="./app.js"></script>
+</body>
+</html>
